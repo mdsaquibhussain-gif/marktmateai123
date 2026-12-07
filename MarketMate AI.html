@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MarketMate AI</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#14213d;--mu:#5b6478;--ac:#4361ee;--ac2:#e8ecff;--bd:#dde1ee;--ok:#1b9e5a;--bad:#d64545;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10131c;--card:#1a1f2c;--tx:#eef0f7;--mu:#9aa3b8;--ac:#7b93ff;--ac2:#252d4a;--bd:#2c3345;--ok:#4cc88a;--bad:#ff7b7b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10131c;--card:#1a1f2c;--tx:#eef0f7;--mu:#9aa3b8;--ac:#7b93ff;--ac2:#252d4a;--bd:#2c3345;--ok:#4cc88a;--bad:#ff7b7b;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 8px;max-width:960px;margin:auto}h1{margin:0;font-size:24px}h1 span{color:var(--ac)}.sub{color:var(--mu);margin:2px 0 0}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;max-width:960px;margin:auto}
+nav button{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:20px;cursor:pointer;font:inherit}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:960px;margin:auto;padding:8px 16px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:17px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:10px}
+input,select,textarea{width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+.btn{background:var(--ac);color:#fff;border:0;padding:11px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}.btn:disabled{opacity:.6;cursor:wait}
+.btn.sec{background:var(--ac2);color:var(--ac)}.tag{display:inline-block;background:var(--ac2);color:var(--ac);border-radius:12px;padding:2px 10px;font-size:12px;margin:2px 4px 2px 0}
+.mu{color:var(--mu)}.empty{text-align:center;padding:30px;color:var(--mu)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.kpi div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}.kpi b{display:block;font-size:22px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:480px}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left}td input{margin:0;padding:6px}
+.bar{height:12px;border-radius:6px;background:var(--ac2);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.tip{border-left:4px solid var(--ac);padding:6px 12px;margin:8px 0;background:var(--ac2);border-radius:0 8px 8px 0}.tip.g{border-color:var(--ok)}.tip.r{border-color:var(--bad)}
+.cap{white-space:pre-wrap}.row{display:flex;justify-content:space-between;gap:8px;align-items:start}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none}#toast.s{opacity:1}
+</style></head><body>
+<header><h1>Market<span>Mate</span> AI</h1><p class="sub">Smart marketing assistant for small businesses: no agency needed.</p></header>
+<nav id="nav"></nav><main id="m"></main><div id="toast"></div>
+<script>
+const TABS=[["profile","1. Profile"],["content","2. Content"],["camp","3. Campaigns"],["cust","4. Customers"],["offers","5. Offers"],["stats","6. Analytics"],["biz","7. Business"]];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S={tab:"profile",biz:{name:"",type:"Café",city:"",product:"",price:150,aud:"",tone:"Friendly"},out:null,src:"",weeks:[[800,40,5,500],[1100,66,9,500],[1500,120,21,700],[1300,78,10,700]]};
+try{const j=localStorage.getItem("mm1");if(j){const o=JSON.parse(j);S=Object.assign(S,o,{tab:"profile"})}}catch(e){}
+function save(){try{localStorage.setItem("mm1",JSON.stringify({biz:S.biz,out:S.out,src:S.src,weeks:S.weeks}))}catch(e){}}
+function toast(t){const e=document.getElementById("toast");e.textContent=t;e.className="s";setTimeout(()=>e.className="",2400)}
+const num=v=>{v=parseFloat(v);return isFinite(v)&&v>=0?v:0};
+/* ---------- offline fallback generator ---------- */
+function local(b){
+ const p=b.product,n=b.name,c=b.city||"your city",t=b.tone.toLowerCase(),a=b.aud||"local customers",pr=num(b.price);
+ const hook={friendly:"Treat yourself today! ",professional:"Quality you can trust. ",funny:"Warning: may cause serious cravings! ",luxury:"Crafted for those who notice the details. "}[t]||"";
+ const tg=["#"+n.replace(/\W/g,""),"#"+c.replace(/\W/g,""),"#"+b.type.replace(/\W/g,"")+"Life","#ShopLocal","#SmallBusiness"];
+ return{captions:[hook+n+" brings you "+p+" in "+c+". Come visit us!",
+ "New at "+n+": "+p+" for just ₹"+pr+". Tag a friend who needs this!",
+ "Made with care, loved by "+a+". Try our "+p+" today and tell us what you think."],
+ hashtags:tg,
+ campaigns:[{name:"Launch Week Buzz",channel:"Instagram + WhatsApp",idea:"Post a daily photo or reel of "+p+" and ask people to share it for a small reward.",duration:"7 days"},
+ {name:"Refer a Friend",channel:"WhatsApp",idea:"Existing customers send a code to a friend; both get a small discount on "+p+".",duration:"14 days"},
+ {name:"Weekend Special",channel:"Facebook + Local groups",idea:"Weekend-only combo deal so "+a+" have a reason to visit.",duration:"Every weekend"}],
+ segments:[{name:"Students & young adults",share:35,desc:"Price-sensitive, active on Instagram, love trends.",tip:"Student discount and reels."},
+ {name:"Families",share:25,desc:"Buy in bulk and on weekends.",tip:"Family combo packs."},
+ {name:"Working professionals",share:25,desc:"Short on time, value convenience.",tip:"Pre-order and quick delivery."},
+ {name:"Loyal regulars",share:15,desc:"Already know you and buy often.",tip:"Loyalty card and early access."}],
+ offers:[{title:"First-time 10% off",detail:"Keeps ₹"+Math.round(pr*0.9)+" per sale and brings new faces."},
+ {title:"Buy 2 Get 1 at 50%",detail:"Raises basket size; works well for "+p+"."},
+ {title:"Loyalty: 5th purchase free",detail:"Turns one-time buyers into regulars."}]}}
+function clean(o,b){const L=local(b),A=x=>Array.isArray(x)&&x.length?x:null;
+ if(!o||typeof o!=="object")return null;
+ const r={captions:A(o.captions),hashtags:A(o.hashtags),campaigns:A(o.campaigns),segments:A(o.segments),offers:A(o.offers)};
+ if(!r.captions||!r.campaigns||!r.segments||!r.offers)return null;
+ r.hashtags=r.hashtags||L.hashtags;return r}
+async function generate(btn){
+ const b=S.biz;if(!b.name.trim()||!b.product.trim()){toast("Please fill business name and product first");return}
+ btn.disabled=true;btn.textContent="Generating…";let out=null,src="offline templates";
+ try{
+  if(typeof claude!=="undefined"){const sm=await claude.use("sample");
+   if(sm){const q="You are a marketing expert for small businesses in India. Business: "+b.name+" ("+b.type+") in "+b.city+". Product: "+b.product+" at ₹"+b.price+". Target audience: "+(b.aud||"local customers")+". Tone: "+b.tone+". Return ONLY JSON: {\"captions\":[3 short social captions with emojis],\"hashtags\":[6 strings],\"campaigns\":[3 of {name,channel,idea,duration}],\"segments\":[4 of {name,share (number, sums to 100),desc,tip}],\"offers\":[3 of {title,detail}]}";
+    const r=await sm.json(q);out=clean(r,b);if(out)src="AI (live)"}}
+ }catch(e){out=null}
+ if(!out){out=clean(local(b),b)}
+ S.out=out;S.src=src;save();btn.disabled=false;btn.textContent="✨ Generate marketing kit";
+ toast(src==="AI (live)"?"Done! Created with AI":"AI unavailable, used built-in templates");go("content")}
+/* ---------- views ---------- */
+const V={};
+const need=()=>'<div class="card empty">Create your profile and tap <b>Generate marketing kit</b> first.<br><br><button class="btn" onclick="go(\'profile\')">Go to Profile</button></div>';
+V.profile=()=>{const b=S.biz;const f=(k,l,t)=>`<label>${l}<input data-k="${k}" type="${t||"text"}" value="${esc(b[k])}"></label>`;
+ return`<div class="card"><h2>Business profile</h2><div class="grid">${f("name","Business name")}
+ <label>Type<select data-k="type">${["Café","Restaurant","Bakery","Retail shop","Salon","Home business","Other"].map(x=>`<option${x===b.type?" selected":""}>${x}</option>`).join("")}</select></label>
+ ${f("city","City")}${f("product","Main product / service")}${f("price","Price (₹)","number")}${f("aud","Target audience (e.g. college students)")}
+ <label>Brand tone<select data-k="tone">${["Friendly","Professional","Funny","Luxury"].map(x=>`<option${x===b.tone?" selected":""}>${x}</option>`).join("")}</select></label></div>
+ <button class="btn" id="gb">✨ Generate marketing kit</button> <button class="btn sec" id="demo">Fill demo data</button></div>`};
+V.content=()=>{const o=S.out;if(!o)return need();
+ return`<div class="card"><h2>Captions</h2><p class="mu">Source: ${esc(S.src)}</p>${o.captions.map((c,i)=>`<div class="tip"><div class="cap">${esc(typeof c==="string"?c:JSON.stringify(c))}</div><button class="btn sec" data-copy="${i}" style="margin-top:6px;padding:5px 12px">Copy</button></div>`).join("")}
+ <h2 style="margin-top:12px">Hashtags</h2>${o.hashtags.map(h=>`<span class="tag">${esc(h)}</span>`).join("")}</div>`};
+V.camp=()=>{const o=S.out;if(!o)return need();
+ return`<div class="card"><h2>Campaign planner</h2><div class="grid">${o.campaigns.map(c=>`<div class="card" style="margin:0"><b>${esc(c.name)}</b><br><span class="tag">${esc(c.channel)}</span><span class="tag">${esc(c.duration)}</span><p>${esc(c.idea)}</p></div>`).join("")}</div></div>`};
+V.cust=()=>{const o=S.out;if(!o)return need();
+ return`<div class="card"><h2>Customer segments</h2>${o.segments.map(s=>{const sh=Math.min(100,num(s.share));return`<div style="margin:12px 0"><div class="row"><b>${esc(s.name)}</b><span>${sh}%</span></div><div class="bar"><i style="width:${sh}%"></i></div><div class="mu">${esc(s.desc)} <b>Tip:</b> ${esc(s.tip)}</div></div>`}).join("")}</div>`};
+V.offers=()=>{const o=S.out;if(!o)return need();
+ return`<div class="card"><h2>Recommended offers</h2>${o.offers.map(x=>`<div class="tip g"><b>${esc(x.title)}</b><br>${esc(x.detail)}</div>`).join("")}</div>`};
+function calc(){const pr=num(S.biz.price)||100;const T=S.weeks.reduce((a,w)=>[a[0]+w[0],a[1]+w[1],a[2]+w[2],a[3]+w[3]],[0,0,0,0]);
+ const rev=T[2]*pr,ctr=T[0]?T[1]/T[0]*100:0,cv=T[1]?T[2]/T[1]*100:0,roi=T[3]?(rev-T[3])/T[3]*100:0;return{T,rev,ctr,cv,roi,pr}}
+function tips(){const c=calc(),t=[];
+ if(!c.T[0])return[["r","Enter your weekly numbers to get suggestions."]];
+ t.push(c.ctr<3?["r","Only "+c.ctr.toFixed(1)+"% of people who saw your posts clicked. Try stronger photos, shorter captions and a clear call-to-action."]:["g","Good click rate ("+c.ctr.toFixed(1)+"%). Keep your current post style."]);
+ t.push(c.cv<10?["r","Only "+c.cv.toFixed(1)+"% of clickers bought. Add a limited-time offer or make ordering easier (WhatsApp link)."]:["g","Nice conversion ("+c.cv.toFixed(1)+"%). Try raising your ad budget slightly."]);
+ t.push(c.roi<0?["r","You spent more than you earned (ROI "+c.roi.toFixed(0)+"%). Cut the weakest week’s budget."]:["g","Positive return: ₹"+Math.round(c.rev-c.T[3])+" profit on ads."]);
+ let bi=0;S.weeks.forEach((w,i)=>{if(w[2]>S.weeks[bi][2])bi=i});t.push(["",`Best week was Week ${bi+1} (${S.weeks[bi][2]} sales). Repeat what you did that week.`]);return t}
+V.stats=()=>{const c=calc(),mx=Math.max(1,...S.weeks.map(w=>w[1]));
+ return`<div class="kpi"><div><span class="mu">Reach</span><b>${c.T[0]}</b></div><div><span class="mu">Clicks</span><b>${c.T[1]}</b></div><div><span class="mu">Sales</span><b>${c.T[2]}</b></div><div><span class="mu">Revenue</span><b>₹${Math.round(c.rev)}</b></div><div><span class="mu">Click rate</span><b>${c.ctr.toFixed(1)}%</b></div><div><span class="mu">ROI</span><b>${c.roi.toFixed(0)}%</b></div></div>
+ <div class="card"><h2>Weekly results (edit the numbers)</h2><div class="scroll"><table><tr><th>Week</th><th>Reach</th><th>Clicks</th><th>Sales</th><th>Ad spend ₹</th></tr>
+ ${S.weeks.map((w,i)=>`<tr><td>W${i+1}</td>${w.map((v,j)=>`<td><input type="number" min="0" data-w="${i},${j}" value="${v}"></td>`).join("")}</tr>`).join("")}</table></div>
+ <h2 style="margin-top:14px">Clicks per week</h2>${S.weeks.map((w,i)=>`<div class="row"><span style="width:30px">W${i+1}</span><div class="bar" style="flex:1;margin-top:5px"><i style="width:${w[1]/mx*100}%"></i></div><span style="width:40px;text-align:right">${w[1]}</span></div>`).join("")}</div>
+ <div class="card"><h2>7. Suggested improvements</h2>${tips().map(t=>`<div class="tip ${t[0]}">${esc(t[1])}</div>`).join("")}</div>`};
+V.biz=()=>`<div class="card"><h2>Target customers</h2><p>Cafés, bakeries, salons, boutiques and home-based sellers with 1 to 20 staff and no marketing team.</p></div>
+<div class="card"><h2>Revenue model</h2><div class="grid"><div class="tip"><b>Free</b><br>1 profile, 5 AI kits a month</div><div class="tip"><b>Pro: ₹499/month</b><br>Unlimited kits, analytics, improvement tips</div><div class="tip"><b>Agency: ₹1,999/month</b><br>Up to 10 businesses and team access</div></div></div>
+<div class="card"><h2>How small businesses benefit</h2><p>Saves ₹15,000 to ₹30,000 a month versus an agency, creates a week of posts in minutes, and shows in plain words what works.</p></div>
+<div class="card"><h2>Competitor comparison</h2><div class="scroll"><table><tr><th></th><th>MarketMate AI</th><th>Canva</th><th>Hootsuite</th><th>Agency</th></tr>
+<tr><td>Price/month</td><td>₹0 to 499</td><td>₹0 to 500</td><td>₹3,000+</td><td>₹15,000+</td></tr><tr><td>AI captions</td><td>✅</td><td>Partly</td><td>Partly</td><td>Manual</td></tr><tr><td>Campaign ideas</td><td>✅</td><td>❌</td><td>❌</td><td>✅</td></tr><tr><td>Customer segments</td><td>✅</td><td>❌</td><td>Partly</td><td>✅</td></tr><tr><td>Made for small shops</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr></table></div></div>
+<div class="card"><h2>How it can expand</h2><p>Regional languages (Kannada, Hindi), WhatsApp Business and Instagram auto-posting, festival campaign packs, and partnerships with local trade associations and banks.</p></div>`;
+/* ---------- engine ---------- */
+function go(t){S.tab=t;draw()}
+function draw(){const nav=document.getElementById("nav");
+ nav.innerHTML=TABS.map(t=>`<button class="${t[0]===S.tab?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
+ document.getElementById("m").innerHTML=V[S.tab]();
+ nav.querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+ const g=document.getElementById("gb");if(g)g.onclick=()=>generate(g);
+ const d=document.getElementById("demo");if(d)d.onclick=()=>{S.biz={name:"Brew & Bite Café",type:"Café",city:"Bidar",product:"Cold coffee and sandwiches",price:120,aud:"college students and office workers",tone:"Friendly"};save();draw();toast("Demo data filled")};
+ document.querySelectorAll("[data-k]").forEach(e=>e.onchange=()=>{S.biz[e.dataset.k]=e.value;save()});
+ document.querySelectorAll("[data-w]").forEach(e=>e.onchange=()=>{const[i,j]=e.dataset.w.split(",").map(Number);S.weeks[i][j]=num(e.value);save();const y=window.scrollY;draw();window.scrollTo(0,y)});
+ document.querySelectorAll("[data-copy]").forEach(e=>e.onclick=()=>{const c=S.out.captions[e.dataset.copy];const tx=typeof c==="string"?c:JSON.stringify(c);
+  try{navigator.clipboard.writeText(tx).then(()=>toast("Copied!"),()=>toast("Select the text and copy manually"))}catch(x){toast("Select the text and copy manually")}})}
+draw();
+</script></body></html>
